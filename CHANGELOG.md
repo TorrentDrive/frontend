@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.9.2] - 2026-12-17
+
+* fix(auth): sign out after a password change (95ed2e4)
+
 ## [2.9.1] - 2026-11-12
 
 * ci: commit as the repo owner instead of github-actions[bot] (cdcdef2)
