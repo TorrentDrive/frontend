@@ -63,7 +63,11 @@ export function StorageProfileCard({ profile, className }: StorageProfileCardPro
     }
 
     const isGoogleDrive = profile.providerType === StorageProviderType.GoogleDrive
-    const needsReauth = isGoogleDrive && profile.needsReauth
+    const needsReauth = isGoogleDrive && (
+        profile.needsReauth ||
+        !profile.isConfigured ||
+        (healthStatus === StorageHealthStatus.Unhealthy && health?.reason !== 'QuotaExceeded')
+    )
     const isActionPending = reauthenticateMutation.isPending
 
     const getBadge = () => {
@@ -113,7 +117,7 @@ export function StorageProfileCard({ profile, className }: StorageProfileCardPro
                 {needsReauth && (
                     <div className="mt-3 flex gap-2 rounded-md border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
                         <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-                        <span>Connection expired. Reconnect to continue syncing.</span>
+                        <span>{healthMessage || 'Connection expired or incomplete. Reconnect to continue syncing.'}</span>
                     </div>
                 )}
 

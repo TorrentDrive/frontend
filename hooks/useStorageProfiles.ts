@@ -210,6 +210,7 @@ export function useConnectGoogleDrive() {
             setConnecting(false)
             queryClient.invalidateQueries({ queryKey: storageProfileKeys.list() })
             queryClient.invalidateQueries({ queryKey: storageProfileKeys.detail(profileId) })
+            queryClient.invalidateQueries({ queryKey: storageProfileKeys.health() })
             closeConnectModal()
             toast.success('Google Drive connected successfully!')
         },
@@ -227,21 +228,23 @@ export function useConnectGoogleDrive() {
 }
 
 /**
- * Hook to re-authenticate a Google Drive profile when refresh token has expired
- * Opens a popup for Google OAuth consent flow — no need to re-enter credentials
+ * Hook to re-authenticate an existing Google Drive profile (optionally switching OAuth app credentials)
  */
 export function useReauthenticateGoogleDrive() {
     const queryClient = useQueryClient()
 
     return useMutation({
-        mutationFn: async (profileId: number) => {
-            const { authorizationUrl } = await reauthenticateGoogleDrive(profileId)
+        mutationFn: async (input: number | { profileId: number; credentialId?: number }) => {
+            const profileId = typeof input === 'number' ? input : input.profileId
+            const credentialId = typeof input === 'number' ? undefined : input.credentialId
+            const { authorizationUrl } = await reauthenticateGoogleDrive(profileId, credentialId)
             return openGoogleDriveAuthPopup(authorizationUrl)
         },
 
         onSuccess: (profileId) => {
             queryClient.invalidateQueries({ queryKey: storageProfileKeys.list() })
             queryClient.invalidateQueries({ queryKey: storageProfileKeys.detail(profileId) })
+            queryClient.invalidateQueries({ queryKey: storageProfileKeys.health() })
             toast.success('Google Drive reconnected successfully!')
         },
 
@@ -277,6 +280,7 @@ export function useConfigureS3() {
             queryClient.invalidateQueries({ queryKey: storageProfileKeys.list() })
             // Prefetch the new profile
             queryClient.invalidateQueries({ queryKey: storageProfileKeys.detail(result.storageProfileId) })
+            queryClient.invalidateQueries({ queryKey: storageProfileKeys.health() })
             // Close modal
             closeConnectModal()
             toast.success('S3 storage configured successfully!')
@@ -334,8 +338,12 @@ export function useSetDefaultProfile() {
                     context.previousProfiles
                 )
             }
+            const extracted = extractApiError(error)
+            const errorMessage = extracted.code
+                ? getStorageErrorMessage(extracted.code, extracted.message)
+                : extracted.message
             toast.error('Failed to set default profile', {
-                description: error instanceof Error ? error.message : 'Unknown error',
+                description: errorMessage,
             })
         },
 
@@ -388,14 +396,19 @@ export function useDisconnectProfile() {
                     context.previousProfiles
                 )
             }
+            const extracted = extractApiError(error)
+            const errorMessage = extracted.code
+                ? getStorageErrorMessage(extracted.code, extracted.message)
+                : extracted.message
             toast.error('Failed to disconnect profile', {
-                description: error instanceof Error ? error.message : 'Unknown error',
+                description: errorMessage,
             })
         },
 
         // Always refetch after error or success
         onSettled: () => {
             queryClient.invalidateQueries({ queryKey: storageProfileKeys.list() })
+            queryClient.invalidateQueries({ queryKey: storageProfileKeys.health() })
         },
 
         onSuccess: () => {

@@ -78,16 +78,16 @@ export async function connectGoogleDrive(
 }
 
 /**
- * Re-authenticate a Google Drive profile when refresh token has expired
+ * Re-authenticate an existing Google Drive profile, optionally switching its linked OAuth credential
  * POST /api/storage/gdrive/{profileId}/reauthenticate
- *
- * Same flow as authenticate — no need to re-enter credentials.
  */
 export async function reauthenticateGoogleDrive(
-    profileId: number
+    profileId: number,
+    credentialId?: number
 ): Promise<GoogleDriveAuthResponse> {
     const response = await apiClient.post<GoogleDriveAuthResponse>(
-        `/storage/gdrive/${profileId}/reauthenticate`
+        `/storage/gdrive/${profileId}/reauthenticate`,
+        credentialId ? { credentialId } : undefined
     )
     return GoogleDriveAuthResponseSchema.parse(response.data)
 }

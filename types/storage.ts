@@ -25,6 +25,7 @@ export const StorageProfileSchema = z.object({
     isActive: z.boolean(),
     needsReauth: z.boolean(),
     isConfigured: z.boolean(),
+    oauthCredentialId: z.number().nullable().optional().default(null),
     // Health fields reflect the last stored probe, not a live check.
     // Call getStorageProfileHealth/checkStorageProfileHealth for a fresh result.
     healthStatus: z.nativeEnum(StorageHealthStatus).default(StorageHealthStatus.Unknown),
@@ -214,12 +215,19 @@ export const storageErrorMessages: Record<string, string> = {
     'StorageUnhealthy': 'That drive is not accepting uploads right now. Pick another one or reconnect it.',
     'StorageInactive': 'The storage profile for this job is no longer active.',
     'JobUploading': 'This job is uploading right now. Wait for it to finish or fail, then retry it against another drive.',
+    'AlreadyDisconnected': 'This storage profile is already disconnected.',
+    'ProfileInUse': 'Cannot disconnect this profile while active jobs are assigned to it. Reconnect it in place or connect another profile first.',
     // Client-side errors (SCREAMING_SNAKE_CASE - thrown locally, not from backend)
     'POPUP_BLOCKED': 'Popup blocked. Please allow popups for this site.',
     'AUTHORIZATION_CANCELLED': 'Authorization was cancelled.',
     'AUTHORIZATION_TIMEOUT': 'Authorization timed out. Please try again.',
 }
 
+const DYNAMIC_SERVER_MESSAGE_CODES = new Set(['ProfileInUse', 'AccessNotConfigured'])
+
 export function getStorageErrorMessage(code: string, fallback?: string): string {
+    if (fallback && DYNAMIC_SERVER_MESSAGE_CODES.has(code) && !fallback.startsWith('Request failed with status code')) {
+        return fallback
+    }
     return storageErrorMessages[code] || fallback || 'An unexpected error occurred'
 }
