@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useSession } from 'next-auth/react'
+import { signOut, useSession } from 'next-auth/react'
 import { toast } from 'sonner'
 import {
     getUserSettings,
@@ -116,8 +116,10 @@ export function useChangePassword() {
     return useMutation({
         mutationFn: (request: ChangePasswordRequest) => changePassword(request),
 
-        onSuccess: () => {
-            toast.success('Password changed')
+        onSuccess: async () => {
+            // The API has just revoked every token, including this session's.
+            toast.success('Password changed. Sign in again.')
+            await signOut({ callbackUrl: '/login' })
         },
 
         onError: (error: unknown) => {
