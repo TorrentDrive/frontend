@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.9.3] - 2026-12-17
+
+* fix(storage): extract API errors on disconnect and surface Google Drive reconnect (b404920)
+
 ## [2.9.2] - 2026-12-17
 
 * fix(auth): sign out after a password change (95ed2e4)
